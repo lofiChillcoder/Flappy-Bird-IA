@@ -1,0 +1,106 @@
+{
+  "ruta_entrenamiento": "resultados/entrenamiento/semilla_42_generaciones_30_ewwwvbhx",
+  "arquitectura": [
+    4,
+    4,
+    1
+  ],
+  "semilla_parametros_aleatorios": 42,
+  "vector_parametros_aleatorios": [
+    0.5479120971119267,
+    -0.12224312049589536,
+    0.7171958398227649,
+    0.3947360581187278,
+    -0.8116453042247009,
+    0.9512447032735118,
+    0.5222794039807059,
+    0.5721286105539076,
+    -0.7437727346489083,
+    -0.09922812420886573,
+    -0.25840395153483753,
+    0.8535299776972036,
+    0.2877302401613291,
+    0.64552322654166,
+    -0.11317160234533774,
+    -0.5455225564304462,
+    0.1091695740316696,
+    -0.8723654877916494,
+    0.6552623439851641,
+    0.2633287982441297,
+    0.5161754801707477,
+    -0.2909480637402633,
+    0.9413960487898065,
+    0.7862422426443954,
+    0.5567669941475237
+  ],
+  "semillas_entrenamiento": [
+    101,
+    202,
+    303
+  ],
+  "semillas_prueba": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010
+  ],
+  "partidas_realizadas": 20,
+  "desviacion_estandar": {
+    "convencion": "poblacional",
+    "ddof": 0
+  },
+  "configuraciones": {
+    "aleatoria": {
+      "estadisticas": {
+        "fotogramas_sobrevividos": {
+          "media": 37.0,
+          "desviacion_estandar": 0.0
+        },
+        "tuberias_superadas": {
+          "media": 0.0,
+          "desviacion_estandar": 0.0
+        },
+        "segundos_supervivencia": {
+          "media": 0.6166666666666668,
+          "desviacion_estandar": 1.1102230246251565e-16
+        },
+        "aptitud": {
+          "media": 37.0,
+          "desviacion_estandar": 0.0
+        }
+      },
+      "partidas_realizadas": 10,
+      "partidas_completadas": 0,
+      "porcentaje_completadas": 0.0
+    },
+    "optimizada": {
+      "estadisticas": {
+        "fotogramas_sobrevividos": {
+          "media": 5000.0,
+          "desviacion_estandar": 0.0
+        },
+        "tuberias_superadas": {
+          "media": 79.0,
+          "desviacion_estandar": 0.0
+        },
+        "segundos_supervivencia": {
+          "media": 83.33333333333334,
+          "desviacion_estandar": 1.4210854715202004e-14
+        },
+        "aptitud": {
+          "media": 12900.0,
+          "desviacion_estandar": 0.0
+        }
+      },
+      "partidas_realizadas": 10,
+      "partidas_completadas": 10,
+      "porcentaje_completadas": 100.0
+    }
+  }
+}

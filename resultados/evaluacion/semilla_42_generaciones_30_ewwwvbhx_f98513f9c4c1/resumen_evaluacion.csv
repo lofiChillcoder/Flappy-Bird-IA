@@ -1,0 +1,9 @@
+configuracion,metrica,media,desviacion_estandar
+aleatoria,fotogramas_sobrevividos,37.0,0.0
+aleatoria,tuberias_superadas,0.0,0.0
+aleatoria,segundos_supervivencia,0.6166666666666668,1.1102230246251565e-16
+aleatoria,aptitud,37.0,0.0
+optimizada,fotogramas_sobrevividos,5000.0,0.0
+optimizada,tuberias_superadas,79.0,0.0
+optimizada,segundos_supervivencia,83.33333333333334,1.4210854715202004e-14
+optimizada,aptitud,12900.0,0.0

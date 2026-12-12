@@ -170,3 +170,67 @@ Con tuberías equiespaciadas y velocidad horizontal fija, las redes que llegan
 al paso 5000 en las tres semillas superan 79 tuberías en cada una. En ese
 punto todas obtienen 12 900 de aptitud y el historial deja de distinguir su
 desempeño. Las diez semillas reservadas se mantienen para la fase de evaluación.
+
+## Fase 3 · Evaluación y gráficas
+
+El entrenamiento eligió el vector optimizado usando las semillas 101, 202 y
+303. Esta evaluación mide dos redes con parámetros fijos en diez escenarios
+inéditos, del 2001 al 2010. La RNA aleatoria conserva el mismo vector de la
+demostración de la fase 1, generado con semilla 42. La optimizada se carga
+desde `mejor_solucion.json`. Ambas usan las mismas diez semillas, la misma
+física y el límite de 5000 pasos.
+
+### Ejecución en PowerShell
+
+La corrida principal es `semilla_42_generaciones_30_ewwwvbhx`. Después de
+ejecutar la evaluación, usa la ruta que imprime el programa como
+`--ruta-evaluacion`. El ejemplo de graficación usa la evaluación guardada
+para esta fase.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s pruebas -v
+$rutaEntrenamiento = "resultados/entrenamiento/semilla_42_generaciones_30_ewwwvbhx"
+.\.venv\Scripts\python.exe evaluar_agente.py --ruta-entrenamiento "$rutaEntrenamiento"
+$rutaEvaluacion = "resultados/evaluacion/semilla_42_generaciones_30_ewwwvbhx_f98513f9c4c1"
+.\.venv\Scripts\python.exe generar_graficas.py --ruta-entrenamiento "$rutaEntrenamiento" --ruta-evaluacion "$rutaEvaluacion"
+```
+
+### Archivos y lectura de resultados
+
+Cada evaluación genera una subcarpeta única en `resultados/evaluacion/`
+vinculada a su entrenamiento. `metricas_por_partida.csv` tiene 20 filas de
+datos, una por combinación de configuración y semilla.
+`resumen_evaluacion.csv` tiene ocho filas, una por configuración y métrica.
+`resumen_evaluacion.json` registra el origen de la solución, la arquitectura,
+el vector aleatorio, las semillas, las estadísticas y los conteos y
+porcentajes de partidas completadas. Una partida se considera completada
+cuando su motivo de terminación es `limite`.
+
+Para cada configuración, la media suma los diez valores y divide entre diez.
+La desviación estándar poblacional es la raíz cuadrada del promedio de los
+cuadrados de las diferencias respecto a la media. Se calcula con
+`np.std(valores, ddof=0)` y describe la dispersión entre las partidas
+observadas. Los segundos de supervivencia son tiempo simulado.
+
+`generar_graficas.py` verifica que las rutas correspondan al mismo
+experimento. Lee los archivos guardados y crea una subcarpeta única en
+`resultados/graficas/`. Las cinco figuras se exportan en PNG de 300 dpi
+con el backend Agg.
+
+| Gráfica | Cómo interpretarla |
+| --- | --- |
+| `mejor_aptitud.png` | Muestra el mejor de cada generación y el mejor histórico desde la generación 0. Las curvas se superponen en esta corrida porque el elitismo conserva al mejor individuo y su aptitud se reproduce. |
+| `aptitud_promedio.png` | Muestra el promedio de cada población, incluidas las fluctuaciones entre generaciones. |
+| `convergencia_algoritmo_genetico.png` | Compara el mejor histórico con el promedio y marca la generación de descubrimiento guardada en el JSON de entrenamiento. |
+| `comparacion_antes_despues.png` | Compara las medias en cuatro paneles con escalas independientes. Las barras de error representan una desviación estándar poblacional. |
+| `aptitud_por_semilla.png` | Compara las aptitudes de ambas redes en cada una de las diez semillas de prueba. |
+
+En la evaluación principal, la RNA aleatoria completó 0 de 10 partidas y la
+optimizada completó las 10 con 12 900 puntos en cada una. Esto aporta evidencia
+de generalización en los diez escenarios evaluados. El límite de 5000 pasos
+impide medir diferencias de supervivencia por encima de ese horizonte.
+El alcance del resultado se limita a una RNA aleatoria, una RNA optimizada y
+estas diez semillas. Las mediciones son idénticas dentro de cada
+configuración. En los segundos simulados, los archivos conservan el residuo
+de punto flotante de NumPy en la desviación estándar. El desempeño en otros
+escenarios queda por medir.
