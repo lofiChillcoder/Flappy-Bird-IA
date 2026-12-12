@@ -19,6 +19,11 @@ CONFIGURACIONES = {
     "aleatoria": ("RNA aleatoria", "#365C8D"),
     "optimizada": ("RNA optimizada", "#AF5D06"),
 }
+CONFIGURACIONES_CON_PSO = {
+    "aleatoria": CONFIGURACIONES["aleatoria"],
+    "optimizada": ("RNA optimizada GA", CONFIGURACIONES["optimizada"][1]),
+    "optimizada_pso": ("RNA optimizada PSO", "#15766A"),
+}
 ETIQUETAS_METRICAS = {
     "fotogramas_sobrevividos": ("Fotogramas sobrevividos", "Fotogramas"),
     "tuberias_superadas": ("Tuberías superadas", "Tuberías"),
@@ -74,7 +79,9 @@ def leer_estadisticas(ruta_evaluacion):
     return estadisticas
 
 
-def leer_aptitudes_por_semilla(ruta_evaluacion, semillas):
+def leer_aptitudes_por_semilla(
+    ruta_evaluacion, semillas, configuraciones=CONFIGURACIONES,
+):
     """Lee una aptitud por combinación de semilla y configuración."""
     aptitudes = {}
     with (ruta_evaluacion / "metricas_por_partida.csv").open(
@@ -88,11 +95,11 @@ def leer_aptitudes_por_semilla(ruta_evaluacion, semillas):
             aptitudes[clave] = aptitud
 
     claves_esperadas = {
-        (configuracion, semilla) for configuracion in CONFIGURACIONES
+        (configuracion, semilla) for configuracion in configuraciones
         for semilla in semillas
     }
     if set(aptitudes) != claves_esperadas:
-        raise ValueError("Las semillas deben coincidir para ambas RNA.")
+        raise ValueError("Faltan semillas o configuraciones en las partidas.")
     return aptitudes
 
 
@@ -199,25 +206,59 @@ def graficar_comparacion(carpeta, estadisticas):
     guardar_figura(figura, carpeta / "comparacion_antes_despues.png")
 
 
-def graficar_aptitud_por_semilla(carpeta, semillas, aptitudes):
-    """Muestra ambas aptitudes por escenario en barras agrupadas."""
+def graficar_aptitud_por_semilla(
+    carpeta, semillas, aptitudes, configuraciones=CONFIGURACIONES,
+    nombre_archivo="aptitud_por_semilla.png",
+):
+    """Muestra la aptitud de cada configuración mediante barras agrupadas."""
     figura, eje = plt.subplots(figsize=(9.2, 4.5), layout="constrained")
     preparar_eje(eje, "Aptitud en las semillas de prueba", "Aptitud")
     eje.set_xlabel("Semilla de prueba")
     posiciones = np.arange(len(semillas))
-    ancho = 0.34
+    cantidad = len(configuraciones)
+    ancho = 0.68 / cantidad
     for indice, (configuracion, (nombre, color)) in enumerate(
-        CONFIGURACIONES.items()
+        configuraciones.items()
     ):
         valores = [aptitudes[(configuracion, semilla)] for semilla in semillas]
         eje.bar(
-            posiciones + (indice - 0.5) * ancho, valores,
+            posiciones + (indice - (cantidad - 1) / 2) * ancho, valores,
             width=ancho, color=color, label=nombre,
         )
     eje.set_xticks(posiciones, semillas)
     eje.margins(y=0.14)
-    eje.legend(loc="upper left", frameon=False, ncols=2)
-    guardar_figura(figura, carpeta / "aptitud_por_semilla.png")
+    eje.legend(loc="upper left", frameon=False, ncols=cantidad)
+    guardar_figura(figura, carpeta / nombre_archivo)
+
+
+def generar_grafica_generalizacion_pso(
+    ruta_evaluacion_ga, ruta_evaluacion_pso,
+):
+    """Combina las evidencias por semilla sin ejecutar partidas nuevas."""
+    ruta_resumen_ga = ruta_evaluacion_ga / "resumen_evaluacion.json"
+    ruta_resumen_pso = ruta_evaluacion_pso / "resumen_evaluacion.json"
+    resumen_ga = json.loads(ruta_resumen_ga.read_text(encoding="utf-8"))
+    resumen_pso = json.loads(ruta_resumen_pso.read_text(encoding="utf-8"))
+    if resumen_pso.get("metaheuristica") != "PSO":
+        raise ValueError("La evaluación complementaria debe proceder de PSO.")
+    semillas = resumen_ga["semillas_prueba"]
+    if (
+        len(semillas) != 10 or len(set(semillas)) != 10
+        or semillas != resumen_pso["semillas_prueba"]
+    ):
+        raise ValueError("Se requieren las mismas diez semillas únicas.")
+    aptitudes = leer_aptitudes_por_semilla(ruta_evaluacion_ga, semillas)
+    aptitudes.update(leer_aptitudes_por_semilla(
+        ruta_evaluacion_pso, semillas, ("optimizada_pso",)
+    ))
+    identificador = ruta_evaluacion_pso.name
+    carpeta = CARPETA_GRAFICAS / f"{identificador}_{uuid4().hex[:12]}"
+    carpeta.mkdir(parents=True)
+    graficar_aptitud_por_semilla(
+        carpeta, semillas, aptitudes, CONFIGURACIONES_CON_PSO,
+        "generalizacion_aleatoria_ga_pso.png",
+    )
+    return carpeta
 
 
 def generar_graficas(ruta_entrenamiento, ruta_evaluacion):
@@ -260,13 +301,24 @@ def ejecutar_graficas():
     analizador = argparse.ArgumentParser(
         description="Genera gráficas de un entrenamiento y su evaluación."
     )
-    analizador.add_argument("--ruta-entrenamiento", required=True, type=Path)
+    analizador.add_argument("--ruta-entrenamiento", type=Path)
     analizador.add_argument("--ruta-evaluacion", required=True, type=Path)
+    analizador.add_argument("--ruta-evaluacion-pso", type=Path)
     argumentos = analizador.parse_args()
+    if argumentos.ruta_evaluacion_pso is None:
+        if argumentos.ruta_entrenamiento is None:
+            analizador.error("Indica --ruta-entrenamiento para graficar GA.")
+    elif argumentos.ruta_entrenamiento is not None:
+        analizador.error("Indica ambas evaluaciones para comparar GA y PSO.")
     try:
-        carpeta = generar_graficas(
-            argumentos.ruta_entrenamiento, argumentos.ruta_evaluacion
-        )
+        if argumentos.ruta_evaluacion_pso is None:
+            carpeta = generar_graficas(
+                argumentos.ruta_entrenamiento, argumentos.ruta_evaluacion
+            )
+        else:
+            carpeta = generar_grafica_generalizacion_pso(
+                argumentos.ruta_evaluacion, argumentos.ruta_evaluacion_pso
+            )
     except (OSError, ValueError, KeyError, TypeError) as error:
         analizador.error(str(error))
     print(f"Gráficas guardadas en {carpeta.relative_to(RAIZ_PROYECTO)}")

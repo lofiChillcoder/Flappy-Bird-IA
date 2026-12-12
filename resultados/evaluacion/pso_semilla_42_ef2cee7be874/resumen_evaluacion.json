@@ -1,0 +1,58 @@
+{
+  "ruta_entrenamiento": "resultados/comparacion/ga_pso_9f39ea002cc3/PSO/semilla_42",
+  "metaheuristica": "PSO",
+  "arquitectura": [
+    4,
+    4,
+    1
+  ],
+  "semilla_algoritmo": 42,
+  "semillas_entrenamiento": [
+    101,
+    202,
+    303
+  ],
+  "semillas_prueba": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010
+  ],
+  "partidas_realizadas": 10,
+  "partidas_referencia_repetidas": 0,
+  "desviacion_estandar": {
+    "convencion": "poblacional",
+    "ddof": 0
+  },
+  "configuraciones": {
+    "optimizada_pso": {
+      "estadisticas": {
+        "fotogramas_sobrevividos": {
+          "media": 5000.0,
+          "desviacion_estandar": 0.0
+        },
+        "tuberias_superadas": {
+          "media": 79.0,
+          "desviacion_estandar": 0.0
+        },
+        "segundos_supervivencia": {
+          "media": 83.33333333333334,
+          "desviacion_estandar": 1.4210854715202004e-14
+        },
+        "aptitud": {
+          "media": 12900.0,
+          "desviacion_estandar": 0.0
+        }
+      },
+      "partidas_realizadas": 10,
+      "partidas_completadas": 10,
+      "porcentaje_completadas": 100.0
+    }
+  }
+}

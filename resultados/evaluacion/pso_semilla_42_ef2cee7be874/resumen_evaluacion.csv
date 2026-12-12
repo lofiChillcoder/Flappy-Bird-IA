@@ -1,0 +1,5 @@
+configuracion,metrica,media,desviacion_estandar
+optimizada_pso,fotogramas_sobrevividos,5000.0,0.0
+optimizada_pso,tuberias_superadas,79.0,0.0
+optimizada_pso,segundos_supervivencia,83.33333333333334,1.4210854715202004e-14
+optimizada_pso,aptitud,12900.0,0.0

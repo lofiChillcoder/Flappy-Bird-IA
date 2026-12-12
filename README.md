@@ -277,7 +277,9 @@ Los seis PNG son los recursos originales renombrados. El sprite de tubería
 se escala a 60 píxeles de ancho y se voltea en memoria para obtener la
 orientación superior. Los tres fotogramas del pájaro se escalan
 proporcionalmente dentro de su caja de 24 × 24. La procedencia, autoría y
-licencia de los PNG quedan pendientes de documentar.
+licencia de los PNG quedan pendientes. El repositorio local y los
+metadatos de los archivos carecen de una atribución o licencia verificable.
+La usuaria debe proporcionar la procedencia de los recursos.
 
 ### Simulación y métricas
 
@@ -459,7 +461,7 @@ en la última ronda. La media de los mejores finales resume el mejor
 individuo histórico de cada corrida. El techo de 12 900 limita la
 comparación cuando varias soluciones completan el entorno. Los resultados
 son descriptivos de las cinco semillas de optimización y las tres de
-entrenamiento. La generalización de PSO queda fuera de este protocolo.
+entrenamiento. La evaluación complementaria de PSO se documenta en la fase 5.1.
 
 En `resultados/comparacion/ga_pso_9f39ea002cc3/`, ambas metaheurísticas
 alcanzaron 12 900 en cinco de cinco corridas. PSO lo alcanzó en 251
@@ -467,3 +469,66 @@ evaluaciones de media y GA en 418. GA obtuvo el mayor promedio de la
 población final (4996.94 frente a 3924.68). Las bandas de la gráfica
 representan media ± desviación estándar y pueden extenderse fuera del
 rango de aptitudes observables.
+
+## Fase 5.1 · Demostración y generalización de PSO
+
+La ventana mantiene el tablero de 480 × 480 y los seis PNG originales.
+Las rutas de GA y PSO son independientes. La demostración usa por defecto
+la solución de PSO de la semilla de optimización 42 en
+`resultados/comparacion/ga_pso_9f39ea002cc3/PSO/semilla_42/`. Se eligió
+esa semilla porque coincide con la del experimento principal de GA.
+
+### Seis modos en PowerShell
+
+```powershell
+.\.venv\Scripts\python.exe demostracion_visual.py --modo manual
+.\.venv\Scripts\python.exe demostracion_visual.py --modo aleatoria
+.\.venv\Scripts\python.exe demostracion_visual.py --modo optimizada
+.\.venv\Scripts\python.exe demostracion_visual.py --modo evolucion
+.\.venv\Scripts\python.exe demostracion_visual.py --modo optimizada_pso
+.\.venv\Scripts\python.exe demostracion_visual.py --modo evolucion_pso --iteracion-inicial 9 --velocidad 8
+```
+
+Las teclas `1` a `6` seleccionan esos modos en el mismo orden.
+`--ruta-entrenamiento` selecciona la carpeta de GA y `--ruta-pso` la
+carpeta de PSO. Las RNA optimizadas usan por defecto la semilla de
+entorno 2001. Las dos reproducciones evolutivas usan la semilla 101.
+`--semilla` cambia el escenario para la sesión. Las flechas,
+`Inicio`, `Fin` y `A` permiten recorrer o reproducir el historial.
+`R` reinicia, `P` pausa y `ESC` cierra la ventana.
+`--velocidad` acelera ambas reproducciones conservando una decisión
+neuronal por paso simulado.
+
+En GA, cada generación reproduce el mejor individuo de esa población.
+En PSO, cada iteración reproduce **gBest**, la mejor posición neuronal
+histórica, tomada de `mejores_individuos_por_iteracion.json`. En la
+iteración 9, la mejor partícula actual obtuvo 4073.33 y gBest conservó
+12 900. El panel muestra ambos valores y la gráfica sigue la aptitud de
+gBest. La posición de una partícula representa los 25 pesos y sesgos
+de la RNA. El pájaro se mueve según el simulador.
+
+### Evaluación complementaria
+
+```powershell
+$rutaPso = "resultados/comparacion/ga_pso_9f39ea002cc3/PSO/semilla_42"
+.\.venv\Scripts\python.exe evaluar_agente.py --ruta-pso "$rutaPso"
+$evaluacionGa = "resultados/evaluacion/semilla_42_generaciones_30_ewwwvbhx_f98513f9c4c1"
+$evaluacionPso = "resultados/evaluacion/pso_semilla_42_ef2cee7be874"
+.\.venv\Scripts\python.exe generar_graficas.py --ruta-evaluacion "$evaluacionGa" --ruta-evaluacion-pso "$evaluacionPso"
+.\.venv\Scripts\python.exe -m unittest discover -s pruebas -v
+```
+
+Para graficar una evaluación nueva, sustituye `$evaluacionPso` por la ruta
+impresa por el evaluador. La evaluación complementaria ejecutó diez
+partidas de PSO. En cada semilla de 2001 a 2010 obtuvo **5000 fotogramas,
+5000 pasos, 79 tuberías y 12 900 puntos**. Completó diez de diez
+partidas, igual que GA en la evaluación original. La RNA aleatoria
+obtuvo 37 puntos y completó cero de diez. Se reutilizaron esas veinte
+partidas archivadas.
+
+Los CSV y el JSON de PSO quedaron en
+`resultados/evaluacion/pso_semilla_42_ef2cee7be874/`. El PNG de 300 dpi
+`generalizacion_aleatoria_ga_pso.png` quedó en
+`resultados/graficas/pso_semilla_42_ef2cee7be874_4303d4ae0414/`.
+El empate entre las redes optimizadas se observa en esas diez semillas
+y bajo el límite de 5000 pasos.

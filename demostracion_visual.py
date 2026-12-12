@@ -35,6 +35,10 @@ RUTA_ENTRENAMIENTO = (
     CARPETA_ENTRENAMIENTOS / "semilla_42_generaciones_30_ewwwvbhx"
 )
 RUTA_EVOLUCION = CARPETA_ENTRENAMIENTOS / "semilla_42_generaciones_30_dcpbfdsv"
+RUTA_PSO = (
+    RAIZ_PROYECTO / "resultados" / "comparacion" / "ga_pso_9f39ea002cc3"
+    / "PSO" / "semilla_42"
+)
 SEMILLA_PREDETERMINADA = 2001
 SEMILLA_EVOLUCION = SEMILLAS_ENTRENAMIENTO[0]
 SEGUNDOS_ENTRE_GENERACIONES = 0.7
@@ -48,21 +52,27 @@ PASOS_POR_FOTOGRAMA_PAJARO = 6
 MODOS = {
     "manual": "Manual",
     "aleatoria": "RNA aleatoria",
-    "optimizada": "RNA optimizada",
-    "evolucion": "Evolución del aprendizaje",
+    "optimizada": "RNA optimizada GA",
+    "evolucion": "Evolución GA",
+    "optimizada_pso": "RNA optimizada PSO",
+    "evolucion_pso": "Evolución PSO",
 }
+MODOS_EVOLUTIVOS = {"evolucion": "generacion", "evolucion_pso": "iteracion"}
+MODOS_PSO = ("optimizada_pso", "evolucion_pso")
 TECLAS_MODOS = {
     pygame.K_1: "manual",
     pygame.K_2: "aleatoria",
     pygame.K_3: "optimizada",
     pygame.K_4: "evolucion",
+    pygame.K_5: "optimizada_pso",
+    pygame.K_6: "evolucion_pso",
 }
 
 COLOR_PANEL = (22, 32, 42)
 COLOR_CONTROLES = (15, 23, 31)
 COLOR_LINEA = (53, 72, 85)
 COLOR_TEXTO = (242, 248, 249)
-COLOR_SECUNDARIO = (182, 199, 208)
+COLOR_SECUNDARIO = (204, 218, 225)
 COLOR_ACTIVO = (121, 228, 207)
 COLOR_PAUSA = (255, 220, 145)
 COLOR_COLISION = (255, 167, 162)
@@ -93,26 +103,27 @@ def preparar_pajaro(imagen):
     return pygame.transform.scale(imagen, tamano)
 
 
-def cargar_registros_evolucion(ruta_entrenamiento):
-    """Lee generaciones consecutivas y valida los vectores y las métricas."""
-    ruta = ruta_entrenamiento / "mejores_individuos_por_generacion.json"
+def cargar_registros_evolucion(ruta_entrenamiento, tipo_ronda="generacion"):
+    """Lee rondas consecutivas y valida sus vectores y métricas."""
+    ruta = ruta_entrenamiento / f"mejores_individuos_por_{tipo_ronda}.json"
+    etiqueta = "iteración" if tipo_ronda == "iteracion" else "generación"
     try:
         registros = json.loads(ruta.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         mensaje = f"No se pudo cargar el historial evolutivo: {error}"
         raise ValueError(mensaje) from error
     if not isinstance(registros, list) or not registros:
-        raise ValueError("El historial debe incluir la generación 0.")
+        raise ValueError(f"El historial debe incluir la {etiqueta} 0.")
 
     evaluaciones_previas = 0
-    for generacion, registro in enumerate(registros):
+    for indice, registro in enumerate(registros):
         try:
             if (
                 not isinstance(registro, dict)
-                or type(registro.get("generacion")) is not int
-                or registro["generacion"] != generacion
+                or type(registro.get(tipo_ronda)) is not int
+                or registro[tipo_ronda] != indice
             ):
-                raise ValueError("Generaciones no consecutivas desde cero.")
+                raise ValueError("Se esperan rondas consecutivas desde cero.")
             vector = registro["vector_parametros"]
             if not isinstance(vector, list) or any(
                 type(parametro) not in (int, float) for parametro in vector
@@ -133,7 +144,7 @@ def cargar_registros_evolucion(ruta_entrenamiento):
                 raise ValueError("Las evaluaciones acumuladas deben aumentar.")
             evaluaciones_previas = evaluaciones
         except (KeyError, TypeError, ValueError, OverflowError) as error:
-            mensaje = f"Registro de generación {generacion}: {error}"
+            mensaje = f"Registro de {etiqueta} {indice}: {error}"
             raise ValueError(mensaje) from error
     return registros
 
@@ -143,16 +154,20 @@ class DemostracionVisual:
 
     def __init__(
         self, modo="optimizada", semilla=None, ruta_entrenamiento=None,
-        generacion_inicial=0, velocidad=1.0,
+        generacion_inicial=0, velocidad=1.0, *, ruta_pso=None,
+        iteracion_inicial=0,
     ):
         if not math.isfinite(velocidad) or velocidad <= 0:
             raise ValueError("La velocidad debe ser finita y positiva.")
         self.entorno = EntornoFlappyBird()
         self.semilla_solicitada = semilla
         self.ruta_entrenamiento = ruta_entrenamiento
+        self.ruta_pso = ruta_pso or RUTA_PSO
         self.generacion_inicial = generacion_inicial
+        self.iteracion_inicial = iteracion_inicial
         self.velocidad = velocidad
         self.registros_evolucion = []
+        self.historiales_evolutivos = {}
         self.reproduccion_automatica = False
         self.redes = {"manual": None}
         self.espacio_presionado = False
@@ -186,48 +201,75 @@ class DemostracionVisual:
         """Carga la red al necesitarla y reinicia con la semilla vigente."""
         if modo not in MODOS:
             raise ValueError(f"Modo desconocido: {modo}.")
-        if modo == "evolucion":
-            if not self.registros_evolucion:
-                ruta = self.ruta_entrenamiento or RUTA_EVOLUCION
-                self.registros_evolucion = cargar_registros_evolucion(ruta)
-            ultima = len(self.registros_evolucion) - 1
-            if not 0 <= self.generacion_inicial <= ultima:
-                raise ValueError(f"Generación inicial fuera de 0 a {ultima}.")
+        evolutivo = modo in MODOS_EVOLUTIVOS
+        if evolutivo:
+            registros, inicio = self.preparar_reproduccion(modo)
         elif modo not in self.redes:
             if modo == "aleatoria":
                 vector = generar_vector_aleatorio()
             else:
-                try:
-                    ruta = self.ruta_entrenamiento or RUTA_ENTRENAMIENTO
-                    solucion = cargar_solucion(ruta)
-                except (
-                    OSError, ValueError, TypeError, OverflowError
-                ) as error:
-                    mensaje = f"No se pudo cargar la RNA optimizada: {error}"
-                    raise ValueError(mensaje) from error
-                vector = solucion["vector_parametros"]
+                vector = self.cargar_solucion_optimizada(modo)
             self.redes[modo] = PerceptronMulticapa(vector)
         self.modo = modo
         self.reproduccion_automatica = False
         self.semilla = self.semilla_solicitada
         if self.semilla is None:
-            if modo == "evolucion":
+            if evolutivo:
                 self.semilla = SEMILLA_EVOLUCION
             else:
                 self.semilla = SEMILLA_PREDETERMINADA
-        if modo == "evolucion":
-            self.seleccionar_generacion(self.generacion_inicial)
+        if evolutivo:
+            self.registros_evolucion = registros
+            self.seleccionar_generacion(inicio)
         else:
             self.reiniciar_partida()
 
+    def cargar_solucion_optimizada(self, modo):
+        """Valida la procedencia y devuelve los parámetros de la RNA."""
+        if modo in MODOS_PSO:
+            ruta = self.ruta_pso
+            metaheuristica = "PSO"
+        else:
+            ruta = self.ruta_entrenamiento or RUTA_ENTRENAMIENTO
+            metaheuristica = "GA"
+        try:
+            solucion = cargar_solucion(
+                ruta, metaheuristica_esperada=metaheuristica
+            )
+        except (OSError, ValueError, TypeError, OverflowError) as error:
+            mensaje = f"No se pudo cargar la RNA de {metaheuristica}: {error}"
+            raise ValueError(mensaje) from error
+        return solucion["vector_parametros"]
+
+    def preparar_reproduccion(self, modo):
+        """Carga el historial de GA o PSO una vez y valida la ronda inicial."""
+        if modo == "evolucion_pso":
+            ruta, inicio = self.ruta_pso, self.iteracion_inicial
+            etiqueta = "Iteración"
+        else:
+            ruta = self.ruta_entrenamiento or RUTA_EVOLUCION
+            inicio, etiqueta = self.generacion_inicial, "Generación"
+        if modo not in self.historiales_evolutivos:
+            if modo == "evolucion_pso" and "optimizada_pso" not in self.redes:
+                vector = self.cargar_solucion_optimizada(modo)
+                self.redes["optimizada_pso"] = PerceptronMulticapa(vector)
+            self.historiales_evolutivos[modo] = cargar_registros_evolucion(
+                ruta, MODOS_EVOLUTIVOS[modo]
+            )
+        registros = self.historiales_evolutivos[modo]
+        ultima = len(registros) - 1
+        if not 0 <= inicio <= ultima:
+            raise ValueError(f"{etiqueta} inicial fuera de 0 a {ultima}.")
+        return registros, inicio
+
     def seleccionar_generacion(self, generacion):
-        """Carga los pesos de la generación y reinicia con la misma semilla."""
+        """Carga los pesos de la ronda y reinicia con la misma semilla."""
         self.generacion_actual = generacion
         vector = self.registros_evolucion[generacion]["vector_parametros"]
-        if "evolucion" in self.redes:
-            self.redes["evolucion"].asignar_parametros(vector)
+        if self.modo in self.redes:
+            self.redes[self.modo].asignar_parametros(vector)
         else:
-            self.redes["evolucion"] = PerceptronMulticapa(vector)
+            self.redes[self.modo] = PerceptronMulticapa(vector)
         self.reiniciar_partida()
 
     def procesar_tecla_evolucion(self, tecla):
@@ -287,7 +329,8 @@ class DemostracionVisual:
                 self.seleccionar_modo(modo)
             except ValueError as error:
                 self.error_carga = (
-                    "Historial evolutivo no disponible" if modo == "evolucion"
+                    "Historial evolutivo no disponible"
+                    if modo in MODOS_EVOLUTIVOS
                     else "RNA optimizada no disponible"
                 )
                 print(error, file=sys.stderr)
@@ -303,7 +346,7 @@ class DemostracionVisual:
             self.mostrar_cajas = not self.mostrar_cajas
         elif tecla == pygame.K_SPACE:
             self.registrar_pulsacion_espacio()
-        elif self.modo == "evolucion":
+        elif self.modo in MODOS_EVOLUTIVOS:
             self.procesar_tecla_evolucion(tecla)
         return True
 
@@ -361,7 +404,7 @@ class DemostracionVisual:
         if not self.simulacion_activa():
             self.pasos_acumulados = 0
             return
-        velocidad = self.velocidad if self.modo == "evolucion" else 1
+        velocidad = self.velocidad if self.modo in MODOS_EVOLUTIVOS else 1
         self.pasos_acumulados += transcurrido * PASOS_POR_SEGUNDO * velocidad
         while self.pasos_acumulados >= 1 and self.simulacion_activa():
             self.pasos_acumulados -= 1
@@ -454,10 +497,10 @@ class DemostracionVisual:
         """Dibuja una etiqueta con la fuente ya preparada."""
         superficie.blit(fuente.render(texto, True, color), posicion)
 
-    def dibujar_filas_panel(self, filas, inicio):
+    def dibujar_filas_panel(self, filas, inicio, separacion=22):
         """Alinea las etiquetas a la izquierda y los valores a la derecha."""
         for indice, (etiqueta, valor) in enumerate(filas):
-            vertical = inicio + 22 * indice
+            vertical = inicio + separacion * indice
             self.dibujar_texto(
                 self.ventana, etiqueta, (ANCHO_ENTORNO + 24, vertical),
                 self.fuente_normal, COLOR_SECUNDARIO,
@@ -475,7 +518,7 @@ class DemostracionVisual:
             self.fuente_pequena, COLOR_SECUNDARIO,
         )
         fuente_titulo = (
-            self.fuente_titulo_evolucion if self.modo == "evolucion"
+            self.fuente_titulo_evolucion if self.modo in MODOS_EVOLUTIVOS
             else self.fuente_titulo
         )
         self.dibujar_texto(
@@ -489,7 +532,7 @@ class DemostracionVisual:
         self.dibujar_texto(
             self.ventana, estado, (margen + 10, 84), self.fuente_valor, color
         )
-        if self.modo == "evolucion":
+        if self.modo in MODOS_EVOLUTIVOS:
             self.dibujar_panel_evolucion()
         else:
             self.dibujar_panel_partida()
@@ -500,7 +543,7 @@ class DemostracionVisual:
             )
 
     def dibujar_panel_partida(self):
-        """Muestra los contadores de los tres modos de partida libre."""
+        """Muestra los contadores de los modos de partida libre."""
         margen = ANCHO_ENTORNO + 24
         self.dibujar_texto(
             self.ventana, "PARTIDA", (margen, 125), self.fuente_pequena,
@@ -525,7 +568,19 @@ class DemostracionVisual:
         total = len(self.registros_evolucion)
         ultima = total - 1
         registro = self.registros_evolucion[generacion]
-        encabezado = f"GENERACIÓN {generacion} / {ultima} · {total} registros"
+        if self.modo == "evolucion_pso":
+            ronda = "ITERACIÓN"
+            seccion = "ENTRENAMIENTO · REPRODUCE gBest"
+            mejor_actual = "Mejor de la iteración"
+            poblacion = "Promedio del enjambre"
+            mejor_historica = "Mejor histórica global (gBest)"
+        else:
+            ronda = "GENERACIÓN"
+            seccion = "ENTRENAMIENTO"
+            mejor_actual = "Mejor de la generación"
+            poblacion = "Promedio de la población"
+            mejor_historica = "Mejor histórica"
+        encabezado = f"{ronda} {generacion} / {ultima} · {total} registros"
         self.dibujar_texto(
             self.ventana, encabezado,
             (margen, 121), self.fuente_pequena, COLOR_ACTIVO,
@@ -538,14 +593,14 @@ class DemostracionVisual:
                 self.ventana, COLOR_ACTIVO, (margen, 145, ancho_progreso, 5)
             )
         self.dibujar_texto(
-            self.ventana, "ENTRENAMIENTO", (margen, 162),
+            self.ventana, seccion, (margen, 162),
             self.fuente_pequena, COLOR_ACTIVO,
         )
         promedio = registro["aptitud_promedio"]
         self.dibujar_filas_panel((
-            ("Mejor de la generación", f"{registro['mejor_aptitud']:.2f}"),
-            ("Promedio de la población", f"{promedio:.2f}"),
-            ("Mejor histórica", f"{registro['mejor_aptitud_historica']:.2f}"),
+            (mejor_actual, f"{registro['mejor_aptitud']:.2f}"),
+            (poblacion, f"{promedio:.2f}"),
+            (mejor_historica, f"{registro['mejor_aptitud_historica']:.2f}"),
             ("Evaluaciones acumuladas", registro["evaluaciones_acumuladas"]),
         ), 181)
         self.dibujar_grafica_evolucion(margen, 270, 272, 45)
@@ -557,20 +612,25 @@ class DemostracionVisual:
         seleccion = "Activada" if automatica else "Desactivada"
         if self.reproduccion_automatica and self.en_pausa:
             seleccion = "En pausa"
+        segundos = self.entorno.fotogramas_sobrevividos / PASOS_POR_SEGUNDO
         self.dibujar_filas_panel((
             ("Semilla", self.semilla),
             ("Aptitud de esta partida", self.calcular_aptitud()),
             ("Tuberías superadas", self.entorno.tuberias_superadas),
             ("Fotogramas sobrevividos", self.entorno.fotogramas_sobrevividos),
+            ("Pasos ejecutados", self.entorno.pasos_ejecutados),
+            ("Segundos simulados", f"{segundos:.2f}"),
             ("Reproducción automática", seleccion),
             ("Velocidad de reproducción", f"{self.velocidad:g}×"),
-        ), 354)
+        ), 354, separacion=20)
 
     def dibujar_grafica_evolucion(self, izquierda, arriba, ancho, alto):
-        """Traza la mejor aptitud hasta la generación elegida."""
-        aptitudes = [
-            registro["mejor_aptitud"] for registro in self.registros_evolucion
-        ]
+        """Traza la aptitud de los vectores hasta la ronda seleccionada."""
+        campo = (
+            "mejor_aptitud_historica" if self.modo == "evolucion_pso"
+            else "mejor_aptitud"
+        )
+        aptitudes = [registro[campo] for registro in self.registros_evolucion]
         maximo = max(1, max(aptitudes))
         ultima = max(1, len(aptitudes) - 1)
         pygame.draw.rect(
@@ -599,6 +659,8 @@ class DemostracionVisual:
         )
         if self.modo == "optimizada":
             metodo = "Algoritmo genético"
+        elif self.modo == "optimizada_pso":
+            metodo = "Optimización por enjambre de partículas"
         else:
             metodo = "Inicialización aleatoria"
         self.dibujar_texto(
@@ -628,9 +690,9 @@ class DemostracionVisual:
                 self.reproduccion_automatica
                 and self.generacion_actual < len(self.registros_evolucion) - 1
             ):
-                detalle = "Siguiente generación en reproducción automática"
+                detalle = "Avance automático a la siguiente ronda"
             else:
-                detalle = "R para reiniciar · 1, 2, 3 o 4 para cambiar de modo"
+                detalle = "R para reiniciar · 1 a 6 para cambiar de modo"
         elif self.en_pausa:
             detalle = "P para reanudar"
         elif self.esperando_inicio:
@@ -664,12 +726,18 @@ class DemostracionVisual:
         pygame.draw.rect(self.ventana, COLOR_CONTROLES, (
             0, ALTO_PANEL, TAMANO_VENTANA[0], ALTO_CONTROLES,
         ))
-        modos = "1 Manual   2 RNA aleatoria   3 RNA optimizada   4 Evolución"
-        if self.modo == "evolucion":
+        modos = (
+            "1 Manual   2 RNA aleatoria   3 RNA GA   4 Evolución GA   "
+            "5 RNA PSO   6 Evolución PSO"
+        )
+        if self.modo in MODOS_EVOLUTIVOS:
+            ronda = (
+                "Iteración" if self.modo == "evolucion_pso" else "Generación"
+            )
             filas = (
                 (modos, COLOR_ACTIVO),
                 (
-                    "← → Generación  Inicio / Fin  A Reproducción automática",
+                    f"← → {ronda}   Inicio / Fin   A Reproducción automática",
                     COLOR_TEXTO,
                 ),
                 (
@@ -679,7 +747,7 @@ class DemostracionVisual:
             )
             for indice, (texto, color) in enumerate(filas):
                 self.dibujar_texto(
-                    self.ventana, texto, (20, ALTO_PANEL + 2 + 18 * indice),
+                    self.ventana, texto, (20, ALTO_PANEL + 2 + 17 * indice),
                     self.fuente_pequena, color,
                 )
             return
@@ -736,11 +804,18 @@ def ejecutar_aplicacion():
     )
     analizador.add_argument(
         "--ruta-entrenamiento", type=Path,
-        help="Carpeta de la solución optimizada o del historial evolutivo.",
+        help="Carpeta de la solución o historial de GA.",
+    )
+    analizador.add_argument(
+        "--ruta-pso", type=Path, help="Carpeta de resultados de PSO.",
     )
     analizador.add_argument(
         "--generacion-inicial", type=int, default=0,
-        help="Generación que se muestra al entrar al modo evolución.",
+        help="Generación inicial de la evolución de GA.",
+    )
+    analizador.add_argument(
+        "--iteracion-inicial", type=int, default=0,
+        help="Iteración inicial de la evolución de PSO.",
     )
     analizador.add_argument(
         "--velocidad", type=float, default=1.0,
@@ -754,6 +829,8 @@ def ejecutar_aplicacion():
             argumentos.modo, argumentos.semilla, argumentos.ruta_entrenamiento,
             generacion_inicial=argumentos.generacion_inicial,
             velocidad=argumentos.velocidad,
+            ruta_pso=argumentos.ruta_pso,
+            iteracion_inicial=argumentos.iteracion_inicial,
         )
         pygame.display.init()
         pygame.font.init()
