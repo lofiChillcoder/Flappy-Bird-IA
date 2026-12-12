@@ -55,6 +55,18 @@ def guardar_resultados(algoritmo, resultado, segundos_optimizacion):
         escritor.writeheader()
         escritor.writerows(historial)
 
+    ruta_generaciones = carpeta / "mejores_individuos_por_generacion.json"
+    registros_guardables = [
+        {
+            **registro,
+            "vector_parametros": registro["vector_parametros"].tolist(),
+        }
+        for registro in resultado["mejores_individuos_por_generacion"]
+    ]
+    with ruta_generaciones.open("x", encoding="utf-8") as archivo:
+        json.dump(registros_guardables, archivo, indent=2, allow_nan=False)
+        archivo.write("\n")
+
     mejor_solucion = {
         "arquitectura": [4, 4, 1],
         "vector_parametros": resultado["mejor_vector"].tolist(),

@@ -1,0 +1,81 @@
+{
+  "algoritmo": "GA",
+  "semilla": 42,
+  "mejor_aptitud_inicial": 64.33333333333333,
+  "aptitud_promedio_inicial": 38.35555555555556,
+  "mejor_aptitud_historica_final": 12900.0,
+  "aptitud_promedio_final": 2141.988888888889,
+  "tipo_ronda": "generacion",
+  "ronda_descubrimiento": 17,
+  "evaluaciones_totales": 930,
+  "partidas_totales": 2790,
+  "segundos_optimizacion": 15.998392300039995,
+  "evaluacion_umbral_1000": 191,
+  "evaluacion_umbral_12900": 533,
+  "alcanzo_maximo": true,
+  "evaluaciones_verificacion": 1,
+  "partidas_verificacion": 3,
+  "ruta_mejor_solucion": "GA/semilla_42/mejor_solucion.json",
+  "evaluacion_descubrimiento": null,
+  "primer_limite_en_todas_las_semillas": {
+    "generacion": 17,
+    "evaluaciones_acumuladas": 533
+  },
+  "mejor_vector": [
+    0.37171463603011823,
+    -0.17080334188752563,
+    0.060278696622409866,
+    0.19822973571744618,
+    -0.40364102193514556,
+    0.425920288896093,
+    -0.37240215041109614,
+    0.8117612226233127,
+    0.5139527055313992,
+    -0.4971371693649953,
+    0.25368998103284335,
+    -0.927832004537623,
+    0.41072807469829875,
+    -0.7626474301103849,
+    0.7239295367446803,
+    -0.6977079281579888,
+    0.6006203224878844,
+    0.5608588088834315,
+    0.7587143663098221,
+    0.49451700993059616,
+    0.5464601020948281,
+    0.7987478702350307,
+    0.1717188280705011,
+    0.047674865677603796,
+    -0.8806925843460981
+  ],
+  "aptitud_verificada": 12900.0,
+  "metricas_mejor_solucion": [
+    {
+      "semilla": 101,
+      "fotogramas_sobrevividos": 5000,
+      "pasos_ejecutados": 5000,
+      "tuberias_superadas": 79,
+      "segundos_supervivencia": 83.33333333333333,
+      "aptitud": 12900,
+      "motivo_terminacion": "limite"
+    },
+    {
+      "semilla": 202,
+      "fotogramas_sobrevividos": 5000,
+      "pasos_ejecutados": 5000,
+      "tuberias_superadas": 79,
+      "segundos_supervivencia": 83.33333333333333,
+      "aptitud": 12900,
+      "motivo_terminacion": "limite"
+    },
+    {
+      "semilla": 303,
+      "fotogramas_sobrevividos": 5000,
+      "pasos_ejecutados": 5000,
+      "tuberias_superadas": 79,
+      "segundos_supervivencia": 83.33333333333333,
+      "aptitud": 12900,
+      "motivo_terminacion": "limite"
+    }
+  ]
+}

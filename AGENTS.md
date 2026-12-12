@@ -31,7 +31,18 @@ Fuente de requisitos: `Requisitos de la actividad/Especificacion_Neuroevolucion.
 
 ## Recursos visuales
 
-Preparar desde la fase 1 las carpetas `recursos/imagenes/` y `recursos/sprites/`, con `.gitkeep` si están vacías para que Git pueda versionarlas. Conservar cualquier recurso existente; no descargar, generar ni simular imágenes durante la fase 1. Nombres previstos para la fase 4: `recursos/imagenes/fondo.png`, `recursos/imagenes/suelo.png`, `recursos/sprites/pajaro_alas_arriba.png`, `recursos/sprites/pajaro_alas_centro.png`, `recursos/sprites/pajaro_alas_abajo.png`, `recursos/sprites/tuberia_superior.png`, `recursos/sprites/tuberia_inferior.png`. Los nombres son convenciones previstas, no archivos ya disponibles. En la fase 4 usar rutas relativas al archivo Python con `pathlib`, conservar la atribución y licencia de recursos externos y ajustar el dibujo a las dimensiones del entorno, sin modificar la física ni hacer que el entrenamiento dependa de las imágenes. No importar pygame fuera de la demostración visual.
+Los recursos de la fase 4 se cargan desde rutas relativas al módulo con
+`pathlib`:
+
+- `recursos/imagenes/fondo.png` y `recursos/imagenes/suelo.png`.
+- `recursos/sprites/tuberia.png` y los fotogramas `pajaro_fotograma_1.png`,
+  `pajaro_fotograma_2.png` y `pajaro_fotograma_3.png` de la misma carpeta.
+
+Conservar los PNG originales. Preparar ambas orientaciones de la tubería en
+memoria a partir de un único sprite. Ajustar el dibujo al entorno y colocar el
+suelo decorativo debajo del área física. Conservar la atribución y la
+licencia de los recursos externos cuando estén documentadas. Importar
+Pygame solo en la demostración visual y sus pruebas.
 
 ## Contrato de la fase 1
 
@@ -60,5 +71,5 @@ Usar unittest de la biblioteca estándar. Conservar la cobertura de nueve prueba
 - GA: población 30, al menos 30 generaciones (50 si es viable), selección por torneo k=3, cruce aritmético H=alfa*P1+(1-alfa)*P2 con probabilidad 0.8, mutación por gen con probabilidad 0.1 y ruido gaussiano sigma=0.3, elitismo del mejor. Generador aleatorio propio; registrar semilla, mejor aptitud, promedio e histórica por generación, tiempo real y mejor vector en JSON; historial CSV. Mantener fijo el entorno y las semillas.
 - Evaluación antes/después: una misma RNA aleatoria reproducible y la mejor RNA en las mismas diez semillas reservadas. Informar métricas individuales, media, desviación estándar (documentar convención), CSV y gráficas. Graficar mejor de generación, mejor histórica y promedio; comparar antes/después. Si no mejora, diagnosticar normalización, información de entradas, jugabilidad, saturación por máximo de pasos, sin alterar resultados ni dificultad de una corrida.
 - Demostración visual: cargar vector aleatorio o JSON de mejor solución; reutilizar entorno y red sin duplicar física. Pygame solo en esta fase.
-- PSO opcional: 30 partículas, omega=0.7, c1=c2=1.5, posiciones iniciales [-1,1], velocidades [-0.1,0.1]. Actualizar velocidad y posición según ecuaciones del PDF, r1 y r2 uniformes [0,1]. Comparar 5 corridas independientes de cada algoritmo con mismas condiciones y presupuesto de evaluaciones (objetivo: 930 por corrida, inicialización más 30 rondas de 30 evaluaciones, si se reevalúa élite; acordar conteo explícito antes de implementar). Una evaluación candidata comprende las tres partidas. Informar mejor aptitud, aptitud final promedio, desviación estándar, evaluaciones hasta un umbral definido previamente y tiempo real. Graficar convergencia promedio frente a evaluaciones, no generaciones.
+- PSO opcional: 30 partículas, omega=0.7, c1=c2=1.5, posiciones iniciales [-1,1], velocidades [-0.1,0.1]. Actualizar velocidad y posición según ecuaciones del PDF, con r1 y r2 independientes para cada dimensión de cada partícula. Comparar cinco pares de corridas nuevas con semillas 42 a 46, posiciones iniciales iguales por par y orden alternado de GA y PSO. Cada corrida realiza 930 evaluaciones y 2790 partidas, correspondientes a la inicialización y 30 rondas de 30 individuos o partículas, incluido el élite de GA. Medir solo la optimización y contabilizar aparte las verificaciones. Registrar la primera evaluación que alcance 1000 y 12900, con valores ausentes cuando no se alcance el umbral. Graficar la convergencia frente a evaluaciones acumuladas.
 - Reporte: seguir las secciones del PDF; no inventar bibliografía. Declarar uso de IA generativa y cómo se verificó y comprendió el código.

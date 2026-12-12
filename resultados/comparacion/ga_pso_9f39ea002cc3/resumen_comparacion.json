@@ -1,0 +1,74 @@
+{
+  "desviacion_estandar": {
+    "convencion": "poblacional",
+    "ddof": 0
+  },
+  "algoritmos": {
+    "GA": {
+      "ejecuciones": 5,
+      "mejor_aptitud": 12900.0,
+      "mejores_aptitudes_finales": {
+        "media": 12900.0,
+        "desviacion_estandar": 0.0
+      },
+      "aptitudes_promedio_finales": {
+        "media": 4996.935555555556,
+        "desviacion_estandar": 1995.5663794237516
+      },
+      "segundos_optimizacion": {
+        "media": 63.50255708000623,
+        "desviacion_estandar": 27.991297889642794
+      },
+      "umbrales": {
+        "1000": {
+          "ejecuciones_exitosas": 5,
+          "porcentaje_exito": 100.0,
+          "media": 159.4,
+          "desviacion_estandar": 83.86799151046841
+        },
+        "12900": {
+          "ejecuciones_exitosas": 5,
+          "porcentaje_exito": 100.0,
+          "media": 418.0,
+          "desviacion_estandar": 196.36802183655058
+        }
+      }
+    },
+    "PSO": {
+      "ejecuciones": 5,
+      "mejor_aptitud": 12900.0,
+      "mejores_aptitudes_finales": {
+        "media": 12900.0,
+        "desviacion_estandar": 0.0
+      },
+      "aptitudes_promedio_finales": {
+        "media": 3924.677777777778,
+        "desviacion_estandar": 3179.675770581757
+      },
+      "segundos_optimizacion": {
+        "media": 44.74115959999617,
+        "desviacion_estandar": 28.456489297691036
+      },
+      "umbrales": {
+        "1000": {
+          "ejecuciones_exitosas": 5,
+          "porcentaje_exito": 100.0,
+          "media": 162.2,
+          "desviacion_estandar": 143.47877891869584
+        },
+        "12900": {
+          "ejecuciones_exitosas": 5,
+          "porcentaje_exito": 100.0,
+          "media": 251.0,
+          "desviacion_estandar": 161.73311349256835
+        }
+      }
+    }
+  },
+  "totales": {
+    "evaluaciones_totales": 9300,
+    "partidas_totales": 27900,
+    "evaluaciones_verificacion": 10,
+    "partidas_verificacion": 30
+  }
+}

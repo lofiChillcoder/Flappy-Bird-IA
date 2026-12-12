@@ -6,6 +6,7 @@ import numpy as np
 
 from funcion_aptitud import SEMILLAS_ENTRENAMIENTO, evaluar_solucion
 from red_neuronal import PerceptronMulticapa
+from registro_optimizacion import UMBRALES_APTITUD, registrar_umbrales
 
 GENERACIONES_PREDETERMINADAS = 30
 SEMILLA_PREDETERMINADA = 42
@@ -110,10 +111,12 @@ class AlgoritmoGenetico:
         self.generador_aleatorio = np.random.default_rng(self.semilla)
         poblacion = self.inicializar_poblacion()
         historial = []
+        individuos_por_generacion = []
         evaluaciones_acumuladas = 0
         partidas_acumuladas = 0
         mejor_aptitud_historica = -np.inf
         primer_limite_en_todas_las_semillas = None
+        evaluaciones_hasta_umbral = dict.fromkeys(UMBRALES_APTITUD)
 
         for generacion in range(self.generaciones + 1):
             aptitudes, metricas_poblacion = self.evaluar_poblacion(poblacion)
@@ -125,9 +128,12 @@ class AlgoritmoGenetico:
                 generacion_descubrimiento = generacion
                 metricas_mejor_solucion = metricas_poblacion[indice_mejor]
 
-            for partidas in metricas_poblacion:
+            for aptitud, partidas in zip(aptitudes, metricas_poblacion):
                 evaluaciones_acumuladas += 1
                 partidas_acumuladas += len(partidas)
+                registrar_umbrales(
+                    aptitud, evaluaciones_acumuladas, evaluaciones_hasta_umbral
+                )
                 if (
                     primer_limite_en_todas_las_semillas is None
                     and len(partidas) == len(SEMILLAS_ENTRENAMIENTO)
@@ -149,6 +155,10 @@ class AlgoritmoGenetico:
                 "evaluaciones_acumuladas": evaluaciones_acumuladas,
             }
             historial.append(registro)
+            individuos_por_generacion.append({
+                **registro,
+                "vector_parametros": poblacion[indice_mejor].copy(),
+            })
             if informar_generacion is not None:
                 informar_generacion(registro.copy())
             if generacion < self.generaciones:
@@ -156,11 +166,13 @@ class AlgoritmoGenetico:
 
         return {
             "historial": historial,
+            "mejores_individuos_por_generacion": individuos_por_generacion,
             "mejor_vector": mejor_vector,
             "generacion_descubrimiento": generacion_descubrimiento,
             "metricas_mejor_solucion": metricas_mejor_solucion,
             "evaluaciones_totales": evaluaciones_acumuladas,
             "partidas_totales": partidas_acumuladas,
+            "evaluaciones_hasta_umbral": evaluaciones_hasta_umbral,
             "primer_limite_en_todas_las_semillas": (
                 primer_limite_en_todas_las_semillas
             ),

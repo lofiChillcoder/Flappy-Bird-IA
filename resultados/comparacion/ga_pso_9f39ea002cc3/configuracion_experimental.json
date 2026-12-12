@@ -1,0 +1,89 @@
+{
+  "arquitectura": [
+    4,
+    4,
+    1
+  ],
+  "numero_parametros": 25,
+  "semillas_entrenamiento": [
+    101,
+    202,
+    303
+  ],
+  "semillas_ejecuciones": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "tamano_poblacion_o_enjambre": 30,
+  "rondas_evolutivas": 30,
+  "evaluaciones_por_ejecucion": 930,
+  "partidas_por_evaluacion": 3,
+  "umbrales_aptitud": [
+    1000,
+    12900
+  ],
+  "orden_ejecucion_secuencial": [
+    {
+      "semilla": 42,
+      "algoritmos": [
+        "GA",
+        "PSO"
+      ]
+    },
+    {
+      "semilla": 43,
+      "algoritmos": [
+        "PSO",
+        "GA"
+      ]
+    },
+    {
+      "semilla": 44,
+      "algoritmos": [
+        "GA",
+        "PSO"
+      ]
+    },
+    {
+      "semilla": 45,
+      "algoritmos": [
+        "PSO",
+        "GA"
+      ]
+    },
+    {
+      "semilla": 46,
+      "algoritmos": [
+        "GA",
+        "PSO"
+      ]
+    }
+  ],
+  "intervalo_posiciones_iniciales": [
+    -1,
+    1
+  ],
+  "hiperparametros_ga": {
+    "tamano_torneo": 3,
+    "probabilidad_cruzamiento": 0.8,
+    "probabilidad_mutacion": 0.1,
+    "desviacion_mutacion": 0.3,
+    "cantidad_elites": 1
+  },
+  "hiperparametros_pso": {
+    "inercia": 0.7,
+    "coeficiente_cognitivo": 1.5,
+    "coeficiente_social": 1.5,
+    "intervalo_velocidades_iniciales": [
+      -0.1,
+      0.1
+    ]
+  },
+  "medicion_tiempo": "perf_counter durante ejecutar()",
+  "sistema": "Windows-11-10.0.26300-SP0",
+  "version_python": "3.14.0",
+  "version_numpy": "2.5.5"
+}

@@ -1,0 +1,13 @@
+algoritmo,metrica,umbral,valor,media,desviacion_estandar,ejecuciones_exitosas,porcentaje_exito
+GA,mejor_aptitud,,12900.0,,,,
+GA,mejores_aptitudes_finales,,,12900.0,0.0,,
+GA,aptitudes_promedio_finales,,,4996.935555555556,1995.5663794237516,,
+GA,segundos_optimizacion,,,63.50255708000623,27.991297889642794,,
+GA,evaluaciones_hasta_umbral,1000,,159.4,83.86799151046841,5,100.0
+GA,evaluaciones_hasta_umbral,12900,,418.0,196.36802183655058,5,100.0
+PSO,mejor_aptitud,,12900.0,,,,
+PSO,mejores_aptitudes_finales,,,12900.0,0.0,,
+PSO,aptitudes_promedio_finales,,,3924.677777777778,3179.675770581757,,
+PSO,segundos_optimizacion,,,44.74115959999617,28.456489297691036,,
+PSO,evaluaciones_hasta_umbral,1000,,162.2,143.47877891869584,5,100.0
+PSO,evaluaciones_hasta_umbral,12900,,251.0,161.73311349256835,5,100.0
