@@ -1,0 +1,21 @@
+# Entorno virtual
+.venv/
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Configuración local del editor
+.vscode/
+
+# Archivos temporales de pruebas
+.pytest_cache/
+.coverage
+
+# Material de referencia para Codex
+/insumos_codex/
+
+# Archivos temporales del sistema operativo
+.DS_Store
+Thumbs.db
